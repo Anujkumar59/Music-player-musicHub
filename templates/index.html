@@ -1,0 +1,222 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Music Player</title>
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="{%  static 'css/style.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<body>
+<div class="player-container">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">♪ MusicHub</div>
+        </div>
+
+        <nav class="nav-menu">
+
+              <div class="nav-item active" data-view="home">
+                <i class="fa-solid fa-house nav-icon"></i>
+                <span>Home</span>
+            </div>
+            <div class="nav-item" data-view="playlists">
+                <i class="fa-solid fa-list nav-icon"></i>
+                <span>Playlists</span>
+            </div>
+           
+<div class="upload_songs">
+
+    <div class="upload_songs-header">
+        <h5>Uploaded Songs</h5>
+        <button class="upload-btn" data-view="upload">
+            <i class="fa-solid fa-upload"></i>
+        </button>
+    </div>
+
+    <ul id="song-list"></ul>
+
+</div>
+        </nav>
+    </aside>
+
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <!-- Top Bar -->
+        <header class="top-bar">
+            <div class="search-bar">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="header-search" placeholder="Search songs, artists...">
+                <div class="search_results" id="search-results"></div>
+            </div>
+        </header>
+
+
+        <!-- Views Container -->
+        <div class="views-container">
+<section id="playlist-detail-view" class="view">
+
+    <div class="playlist-header-simple">
+        <button class="btn" id="back-to-playlists">← Back</button>
+        <h2 id="playlist-title"></h2>
+    </div>
+
+    <div class="playlist-table">
+
+        <div class="playlist-table-header">
+            <span>#</span>
+            <span>Title</span>
+            <span>Artist</span>
+            <span>Date Added</span>
+            <span><i class="fa-regular fa-clock"></i></span>
+        </div>
+
+        <div id="playlist-songs-container"></div>
+
+    </div>
+
+</section>
+
+              <section id="home-view" class="view active">
+  
+  <div class="view-header">
+    <h2>Recommended Songs</h2>
+  </div>
+
+  <!-- Playlist Container (Spotify API will fill this) -->
+<div class="playlist-row" id="playlist-container"></div>
+
+</section>
+
+            <!-- Playlists View -->
+            <section id="playlists-view" class="view">
+                <div class="view-header">
+                    <h2>Playlists</h2>
+                    <button class="btn btn-primary" id="new-playlist-btn">
+                        <i class="fa-solid fa-plus"></i>
+                        New Playlist
+                    </button>
+                </div>
+
+                <div id="playlists-container" class="playlists-grid">
+                    <!-- Playlists will be loaded here -->
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+
+    <!-- Music Player Footer -->
+    <footer class="player-footer">
+
+        <div class="now-playing">
+
+            <!-- Song Info -->
+            <div class="now-playing-info">
+                <div class="now-playing-cover">
+                    <img 
+                        id="player-cover" 
+                         src="{% static 'images/placeholder.png' %}"
+                        alt="Album art"
+                    >
+                </div>
+
+                <div class="now-playing-details">
+                    <div id="player-title" class="song-title">
+                        Select a song
+                    </div>
+                    <div id="player-artist" class="song-artist">
+                        Unknown artist
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Controls -->
+            <div class="player-controls">
+                <button id="repeat-btn" class="control-btn" title="Repeat">
+                    <i class="fa-solid fa-repeat"></i>
+                </button>
+
+                <button id="prev-btn" class="control-btn" title="Previous">
+                    <i class="fa-solid fa-backward-step"></i>
+                </button>
+
+                <button id="play-btn" class="control-btn play-btn" title="Play">
+                    <i class="fa-solid fa-play"></i>
+                </button>
+
+                <button id="next-btn" class="control-btn" title="Next">
+                    <i class="fa-solid fa-forward-step"></i>
+                </button>
+            </div>
+
+
+            <!-- Progress Bar -->
+            <div class="progress-section">
+                <span id="current-time" class="time">0:00</span>
+
+                <div class="progress-bar">
+                    <div id="progress" class="progress-fill"></div>
+                    <input type="range" id="progress-slider" min="0" max="100" value="0">
+                </div>
+
+                <span id="duration" class="time">0:00</span>
+            </div>
+
+
+            <!-- Volume -->
+            <div class="volume-section">
+                <i class="fa-solid fa-volume-high"></i>
+                <input type="range" id="volume-slider" min="0" max="100" value="70">
+            </div>
+        </div>
+
+        <audio id="audio-player"></audio>
+    </footer>
+</div>
+
+<!-- Modal -->
+<div id="modal" class="modal">
+    <div class="modal-content">
+
+        <div class="modal-header">
+            <h3 id="modal-title"></h3>
+            <button class="modal-close" onclick="closeModal()">
+                &times;
+            </button>
+        </div>
+
+        <div id="modal-body" class="modal-body"></div>
+
+    </div>
+</div>
+<div id="context-menu" class="context-menu">
+    <div class="context-item" id="delete-song">Delete Song</div>
+    <div class="context-item" id="add-to-playlist">Add to Playlist ▶</div>
+    <div id="playlist-options" class="submenu"></div>
+</div>
+
+<div id="playlist-context-menu" class="context-menu">
+    <div class="context-item danger" id="delete-playlist">
+        <i class="fa-solid fa-trash"></i> Delete Playlist
+    </div>
+</div>
+<!-- Script -->
+<script src="{% static 'js/app.js' %}"></script>
+<script>
+   const PLACEHOLDER_IMG = "{% static 'images/placeholder.png' %}";
+</script>
+
+</body>
+</html>

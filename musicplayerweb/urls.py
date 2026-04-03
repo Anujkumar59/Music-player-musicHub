@@ -1,8 +1,7 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import path, include
-from myapp.views import home, spotify_token
-from myapp.views import spotify_songs,spotify_search
+from myapp.views import home, spotify_token, spotify_songs, spotify_search
 
 urlpatterns = [
     path('api/', include('myapp.urls')),

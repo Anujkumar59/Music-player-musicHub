@@ -3,7 +3,6 @@ from .models import Song, Playlist
 from mutagen.mp3 import MP3
 from mutagen.id3 import ID3
 from django.core.files.base import ContentFile
-import base64
 
 
 class SongSerializer(serializers.ModelSerializer):
@@ -11,32 +10,33 @@ class SongSerializer(serializers.ModelSerializer):
         model = Song
         fields = "__all__"
     def create(self, validated_data):
-        audio = MP3(song.file.path)
-        song.duration = audio.info.length
-        song.save()
-
+    # 1️⃣ Create song first
         song = Song.objects.create(**validated_data)
 
         try:
-            audio = MP3(song.file.path, ID3=ID3)
+        # 2️⃣ Extract duration
+            audio = MP3(song.file.path)
+            song.duration = audio.info.length
 
-            if audio.tags:
-                for tag in audio.tags.values():
+        # 3️⃣ Extract cover
+            audio_tags = MP3(song.file.path, ID3=ID3)
 
-                    if tag.FrameID == "APIC":  # album cover
+            if audio_tags.tags:
+               for tag in audio_tags.tags.values():
+                   if tag.FrameID == "APIC":
+                      image_data = tag.data
 
-                        image_data = tag.data
+                      song.cover.save(
+                          f"{song.id}.jpg",
+                          ContentFile(image_data),
+                          save=False
+                      )
+                      break
 
-                        song.cover.save(
-                            f"{song.id}.jpg",
-                            ContentFile(image_data),
-                            save=True
-                        )
-
-                        break
+            song.save()
 
         except Exception as e:
-            print("Cover extraction error:", e)
+            print("Audio processing error:", e)
 
         return song
 

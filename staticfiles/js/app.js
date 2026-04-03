@@ -62,7 +62,6 @@ document.addEventListener('DOMContentLoaded', () => {
     loadPlaylistsFromBackend();
     loadSpotifyTopSongs();
 
-
     deletePlaylistBtn.addEventListener("click", () => {
 
         console.log("Delete button clicked");
@@ -105,7 +104,8 @@ function loadSongsFromBackend() {
                 artist: song.artist,
                 file: song.file,   // This is important
                 duration: song.duration,
-                cover: song.cover
+                cover: song.cover,
+                valid:true
             }));
 
             renderSongList();   // your existing function
@@ -733,18 +733,6 @@ function formatTime(seconds) {
 }
 
 function handleKeyboardShortcuts(e) {
-
-    const active = document.activeElement;
-
-    // ✅ FIX: check using event target (BEST WAY)
-    if (
-        e.target.tagName === "INPUT" ||
-        e.target.tagName === "TEXTAREA" ||
-        e.target.isContentEditable
-    ) {
-        return;
-    }
-
     if (e.code === 'Space') {
         e.preventDefault();
         togglePlay();
@@ -753,6 +741,7 @@ function handleKeyboardShortcuts(e) {
     if (e.code === 'ArrowRight') nextSong();
     if (e.code === 'ArrowLeft') previousSong();
 }
+
 
 // ============================================
 // MODAL CLOSE
@@ -962,39 +951,6 @@ function showToast(message) {
     }, 3000);
 }
 
-deletePlaylistBtn.addEventListener("click", () => {
-
-    console.log("Delete button clicked");
-    console.log("Selected playlist:", selectedPlaylistId);
-
-    if (!selectedPlaylistId) {
-        console.log("No playlist selected");
-        return;
-    }
-
-    const csrftoken = getCookie("csrftoken");
-
-    fetch(`/api/playlists/${selectedPlaylistId}/`, {
-        method: "DELETE",
-        headers: {
-            "X-CSRFToken": csrftoken
-        }
-    })
-    .then(res => {
-
-        console.log("DELETE status:", res.status);
-
-        if (res.ok) {
-            loadPlaylistsFromBackend();
-        }
-
-        playlistContextMenu.style.display = "none";
-        selectedPlaylistId = null;
-
-    })
-    .catch(err => console.error("DELETE error:", err));
-
-});
 
 document.addEventListener("click", (e) => {
     if (!playlistContextMenu.contains(e.target)) {

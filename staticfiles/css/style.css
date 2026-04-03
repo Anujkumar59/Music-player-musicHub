@@ -324,31 +324,6 @@ transition: .3s linear;
     color: var(--text-secondary);
 }
 
-.context-menu {
-    position: fixed;
-    background: var(--card-bg);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    padding: 6px 0;
-    display: none;
-    z-index: 9999;
-    min-width: 180px;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
-}
-
-.context-item {
-    padding: 10px 16px;
-    cursor: pointer;
-    font-size: 14px;
-    color: var(--text-primary);
-    transition: 0.2s;
-}
-
-.context-item:hover {
-    background: rgba(255,255,255,0.08);
-}
-
-
 
 /* Views Container */
 .views-container {
@@ -600,7 +575,7 @@ transition: .3s linear;
     display: flex;
     align-items: center;
     gap: 24px;
-    margin-left: 250px;
+    margin-left: 260px;
    
 }
 

@@ -13,23 +13,9 @@ def home(request):
 
 
 class SongViewSet(viewsets.ModelViewSet):
+    queryset = Song.objects.all()
     serializer_class = SongSerializer
-
-    def get_queryset(self):
-        songs = Song.objects.all()
-        valid_songs = []
-
-        for song in songs:
-            try:
-                if song.file and os.path.exists(song.file.path):
-                    valid_songs.append(song)
-                else:
-                    print("Deleting broken song:", song.title)
-                    song.delete()   # 🔥 AUTO CLEAN
-            except:
-                song.delete()
-
-        return valid_songs
+    
 
 
 class PlaylistViewSet(viewsets.ModelViewSet):

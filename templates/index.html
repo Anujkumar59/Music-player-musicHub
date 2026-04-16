@@ -9,6 +9,7 @@
 
     <!-- Styles -->
     <link rel="stylesheet" href="{%  static 'css/style.css' %}">
+    <link rel="stylesheet" href="{%  static 'css/responsive.css' %}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 </head>
 
@@ -180,6 +181,15 @@
                 <i class="fa-solid fa-volume-high"></i>
                 <input type="range" id="volume-slider" min="0" max="100" value="70">
             </div>
+
+            <!-- Add to Playlist -->
+              <div class="footer-add-playlist">
+                <button id="footer-add-playlist-btn" class="control-btn" title="Add to Playlist">
+                    <i class="fa-solid fa-circle-plus"></i>
+                </button>
+                <div id="footer-playlist-dropdown" class="footer-playlist-dropdown"></div>
+            </div>
+        </div>
         </div>
 
         <audio id="audio-player"></audio>

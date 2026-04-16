@@ -128,6 +128,7 @@ function loadPlaylistsFromBackend() {
             }));
 
             renderPlaylists();
+            updateFooterAddButton();
         })
         .catch(error => {
             console.error("Error loading playlists:", error);
@@ -212,7 +213,10 @@ li.addEventListener("contextmenu", (e) => {
         songList.appendChild(li);
     });
 }
+
 function deleteSong(index) {
+
+    if (!confirm("Delete this song?")) return;
 
     const song = appState.songs[index];
     if (!song) return;
@@ -226,29 +230,21 @@ function deleteSong(index) {
         }
     })
     .then(res => {
-        if (res.ok) {
 
-            // Stop audio if deleting current song
-            if (index === appState.currentSongIndex) {
-                audioPlayer.pause();
-                audioPlayer.src = "";
-            }
+        if (res.ok || res.status === 404) {
 
-            // Remove from frontend state
-            appState.songs.splice(index, 1);
+            console.log("Deleting ID:", song.id);
 
-            if (appState.currentSongIndex >= appState.songs.length) {
-                appState.currentSongIndex = 0;
-            }
+            // ✅ REMOVE USING ID (NOT INDEX)
+            appState.songs = appState.songs.filter(s => s.id !== song.id);
 
             renderSongList();
-        } else {
-            console.error("Failed to delete from backend");
+        } 
+        else {
+            console.error("Delete failed");
         }
     })
-    .catch(error => {
-        console.error("Delete error:", error);
-    });
+    .catch(err => console.error(err));
 }
 
 function loadSong(index) {
@@ -264,7 +260,27 @@ function loadSong(index) {
 
     audioPlayer.play();
 
-    renderSongList(); // refresh UI
+    renderSongList();
+    updateFooterAddButton(); // update green/white state
+}
+
+function updateFooterAddButton() {
+    const btn = document.getElementById('footer-add-playlist-btn');
+    if (!btn) return;
+
+    const song = appState.songs[appState.currentSongIndex];
+    if (!song) return;
+
+    const isInAnyPlaylist = appState.playlists.some(pl => pl.songs.includes(song.id));
+
+    const icon = btn.querySelector('i');
+    if (isInAnyPlaylist) {
+        icon.style.color = '#1db954'; // Spotify green
+        btn.title = 'Added to playlist';
+    } else {
+        icon.style.color = '';
+        btn.title = 'Add to Playlist';
+    }
 }
 // ============================================
 // EVENT LISTENERS
@@ -287,6 +303,54 @@ function initializeEventListeners() {
     if (prevBtn) prevBtn.addEventListener('click', previousSong);
     if (nextBtn) nextBtn.addEventListener('click', nextSong);
     if (repeatBtn) repeatBtn.addEventListener('click', toggleRepeat);
+
+    // Footer "Add to Playlist" button
+    const footerAddBtn = document.getElementById('footer-add-playlist-btn');
+    if (footerAddBtn) {
+        footerAddBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const dropdown = document.getElementById('footer-playlist-dropdown');
+            const isVisible = dropdown.style.display === 'block';
+            dropdown.style.display = isVisible ? 'none' : 'block';
+
+            if (!isVisible) {
+                dropdown.innerHTML = '';
+                const song = appState.songs[appState.currentSongIndex];
+
+                if (appState.playlists.length === 0) {
+                    dropdown.innerHTML = `<div class="footer-pl-item disabled">No playlists</div>`;
+                } else {
+                    appState.playlists.forEach(playlist => {
+                        const alreadyIn = song && playlist.songs.includes(song.id);
+                        const item = document.createElement('div');
+                        item.className = 'footer-pl-item' + (alreadyIn ? ' in-playlist' : '');
+                        item.innerHTML = `
+                            <i class="fa-solid ${alreadyIn ? 'fa-check' : 'fa-plus'}" style="margin-right:8px; color:${alreadyIn ? '#1db954' : 'inherit'}"></i>
+                            ${playlist.name}
+                        `;
+                        item.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            const songIndex = appState.currentSongIndex;
+                            if (appState.songs[songIndex]) {
+                                addSongToPlaylist(playlist.id, songIndex);
+                                setTimeout(() => updateFooterAddButton(), 300);
+                            } else {
+                                alert('No song is currently playing');
+                            }
+                            dropdown.style.display = 'none';
+                        });
+                        dropdown.appendChild(item);
+                    });
+                }
+            }
+        });
+    }
+
+    // Close footer dropdown on outside click
+    document.addEventListener('click', () => {
+        const dropdown = document.getElementById('footer-playlist-dropdown');
+        if (dropdown) dropdown.style.display = 'none';
+    });
 
     if (progressSlider) progressSlider.addEventListener('input', seek);
     if (volumeSlider) volumeSlider.addEventListener('input', setVolume);
@@ -527,8 +591,14 @@ function openPlaylist(playlistId) {
                 <i class="fa-solid fa-play play-hover"></i>
             </span>
 
-            <span>${song.title}</span>
-            <span>${song.artist}</span>
+            <span class="playlist-song-title-cell">
+                <img src="${song.cover || PLACEHOLDER_IMG}" class="playlist-row-cover">
+                <span class="playlist-song-info">
+                    <span class="playlist-song-name">${song.title}</span>
+                    <span class="playlist-song-artist">${song.artist}</span>
+                </span>
+            </span>
+            <span class="artist-col">${song.artist}</span>
             <span>Just now</span>
             <span>${formatTime(song.duration)}</span>
 
@@ -691,25 +761,14 @@ fetch("/api/songs/", {
     body: formData
 })
         .then(res => res.json())
-        .then(newSong => {
+    .then(newSong => {
 
-            // Prevent duplicate UI push
-            const alreadyExists = appState.songs.some(song =>
-                song.id === newSong.id
-            );
+    // 🔥 Reload songs from backend (important)
+    setTimeout(() => {
+        loadSongsFromBackend();
+    }, 1500);
 
-            if (!alreadyExists) {
-                appState.songs.unshift({
-                    id: newSong.id,
-                    title: newSong.title,
-                    artist: newSong.artist,
-                    file: newSong.file,   // THIS comes from backend now
-                    duration: newSong.duration
-                });
-
-                renderSongList();
-            }
-        })
+})
         .catch(error => {
             console.error("Upload error:", error);
         });
@@ -916,16 +975,12 @@ function handleModalUpload() {
         .then(res => res.json())
         .then(newSong => {
 
-            appState.songs.unshift({
-                id: newSong.id,
-                title: newSong.title,
-                artist: newSong.artist,
-                file: newSong.file,
-                duration: newSong.duration
-            });
+    // 🔥 Reload songs from backend
+    setTimeout(() => {
+        loadSongsFromBackend();
+    }, 1500);
 
-            renderSongList();
-        })
+})
         .catch(error => {
             console.error("Upload error:", error);
         });
